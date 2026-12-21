@@ -1,11 +1,106 @@
-@Helpdesk.Api_HostAddress = http://localhost:5278
+@host = https://localhost:7248
+@customerEmail = customer@example.com
+@customerPassword = Customer123!
+@agentEmail = agent@helpdesk.local
+@agentPassword = Agent123!
+@customerToken = paste-customer-token-here
+@agentToken = paste-agent-token-here
+@ticketId = paste-ticket-id-here
 
-GET {{Helpdesk.Api_HostAddress}}/openapi/v1.json
+### Health check
+GET {{host}}/api/health
+Accept: text/plain
+
+### Register a customer
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}"
+}
+
+### Login as the customer (copy accessToken into customerToken above)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{customerEmail}}",
+  "password": "{{customerPassword}}"
+}
+
+### Login as the seeded agent (copy accessToken into agentToken above)
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{agentEmail}}",
+  "password": "{{agentPassword}}"
+}
+
+### Current user
+GET {{host}}/api/auth/me
+Authorization: Bearer {{customerToken}}
 Accept: application/json
 
-###
+### Create a ticket as the customer (copy id into ticketId above)
+POST {{host}}/api/tickets
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
 
-GET {{Helpdesk.Api_HostAddress}}/weatherforecast/
+{
+  "title": "Cannot log in to the portal",
+  "description": "I get an error every time I try to sign in."
+}
+
+### List tickets as the customer (own tickets only)
+GET {{host}}/api/tickets?page=1&pageSize=20
+Authorization: Bearer {{customerToken}}
 Accept: application/json
 
-###
+### List tickets as the agent (all tickets, optional filters)
+GET {{host}}/api/tickets?status=Open&priority=Medium&page=1&pageSize=20
+Authorization: Bearer {{agentToken}}
+Accept: application/json
+
+### Get ticket detail
+GET {{host}}/api/tickets/{{ticketId}}
+Authorization: Bearer {{customerToken}}
+Accept: application/json
+
+### Triage a ticket as the agent
+PATCH {{host}}/api/tickets/{{ticketId}}
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "InProgress",
+  "priority": "High"
+}
+
+### Add a comment as the customer
+POST {{host}}/api/tickets/{{ticketId}}/comments
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+  "body": "Adding more detail for the agent."
+}
+
+### Add a comment as the agent
+POST {{host}}/api/tickets/{{ticketId}}/comments
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "body": "Looking into this now."
+}
+
+### Close a ticket as the agent
+PATCH {{host}}/api/tickets/{{ticketId}}
+Authorization: Bearer {{agentToken}}
+Content-Type: application/json
+
+{
+  "status": "Closed"
+}
