@@ -1,6 +1,7 @@
 # Helpdesk API
 
 [![CI](https://github.com/OnweEmmanuel/helpdesk-api/actions/workflows/ci.yml/badge.svg)](https://github.com/OnweEmmanuel/helpdesk-api/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A small support ticket API built with **ASP.NET Core 11**, **EF Core**, **PostgreSQL**, **ASP.NET Core Identity** and **JWT bearer authentication**.
 
@@ -792,4 +793,4 @@ Docker must be running for the integration tests. The test fixture uses a throwa
 
 ## License
 
-No license has been added yet.
+This project is licensed under the [MIT License](LICENSE) — © 2026 Emmanuel Onwe.
