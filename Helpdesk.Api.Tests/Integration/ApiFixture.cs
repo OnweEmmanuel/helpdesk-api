@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -26,13 +27,22 @@ public sealed class ApiFixture : IAsyncLifetime
     private WebApplicationFactory<Program>? _factory;
 
     public HttpClient Client { get; private set; } = null!;
+    public string ConnectionString { get; private set; } = string.Empty;
 
     public async Task InitializeAsync()
     {
         await _database.StartAsync();
-        var connectionString = _database.GetConnectionString();
+        ConnectionString = _database.GetConnectionString();
+        _factory = CreateFactory(ConnectionString);
+        Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+    }
 
-        _factory = new WebApplicationFactory<Program>()
+    public static WebApplicationFactory<Program> CreateFactory(string connectionString, int authPermitLimit = 1000)
+    {
+        return new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Development");
@@ -47,15 +57,12 @@ public sealed class ApiFixture : IAsyncLifetime
                         ["Jwt:ExpiryMinutes"] = "60",
                         ["Seed:AgentEmail"] = AgentEmail,
                         ["Seed:AgentPassword"] = AgentPassword,
+                        ["RateLimiting:AuthPermitLimit"] = authPermitLimit.ToString(CultureInfo.InvariantCulture),
+                        ["RateLimiting:AuthWindowSeconds"] = "60",
                         ["Logging:LogLevel:Microsoft.EntityFrameworkCore"] = "Warning"
                     });
                 });
             });
-
-        Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
     }
 
     public async Task DisposeAsync()

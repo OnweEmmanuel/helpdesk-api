@@ -3,6 +3,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Helpdesk.Api.Tests.Integration;
@@ -227,6 +230,39 @@ public sealed class HelpdeskApiTests
         var resolved = await GetListAsync(ownerToken, "?status=Resolved");
         var resolvedTicket = Assert.Single(resolved.Items);
         Assert.Equal(second.Id, resolvedTicket.Id);
+    }
+
+    [Fact]
+    public async Task AuthEndpoints_RateLimitRepeatedAttempts()
+    {
+        await using var factory = ApiFixture.CreateFactory(_fixture.ConnectionString, authPermitLimit: 2);
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            var unauthorized = await client.PostAsJsonAsync("/api/auth/login", new
+            {
+                email = "nobody@example.com",
+                password = "WrongPassword1!"
+            });
+            Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
+        }
+
+        var limited = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            email = "nobody@example.com",
+            password = "WrongPassword1!"
+        });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal("application/problem+json", limited.Content.Headers.ContentType?.MediaType);
+
+        using var document = JsonDocument.Parse(await limited.Content.ReadAsStringAsync());
+        Assert.Equal(429, document.RootElement.GetProperty("status").GetInt32());
+        Assert.Equal("Too many requests", document.RootElement.GetProperty("title").GetString());
     }
 
     [Fact]
